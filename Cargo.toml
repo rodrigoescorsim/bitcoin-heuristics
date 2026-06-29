@@ -1,0 +1,28 @@
+[package]
+name = "bitcoin-heuristics"
+version = "0.1.0"
+edition = "2021"
+authors = ["Rodrigo Escorsim <rodrigo.escorsim@gmail.com>"]
+license = "MIT"
+description = "Pattern detection heuristics for Bitcoin on-chain analytics — consolidations, distributions, CoinJoin, fee spikes, dormant supply reactivation and more"
+repository = "https://github.com/rodrigoescorsim/bitcoin-heuristics"
+homepage = "https://github.com/rodrigoescorsim/bitcoin-heuristics"
+documentation = "https://docs.rs/bitcoin-heuristics"
+readme = "README.md"
+keywords = ["bitcoin", "blockchain", "heuristics", "analytics", "on-chain"]
+categories = ["cryptography::cryptocurrencies", "data-structures"]
+rust-version = "1.75"
+exclude = [".github/"]
+
+[dependencies]
+evidence-chain = "0.1"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+chrono = { version = "0.4", features = ["serde"] }
+tracing = "0.1"
+thiserror = "1.0"
+anyhow = "1.0"
+ureq = { version = "2", features = ["json"] }
+
+[dev-dependencies]
+serde_json = "1.0"
