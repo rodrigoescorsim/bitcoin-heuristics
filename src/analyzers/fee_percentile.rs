@@ -31,3 +31,49 @@ pub fn calculate_fee_percentile(
         FeePercentileTier::AboveP99
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn percentiles() -> (f64, f64, f64, f64, f64, f64) {
+        (1.0, 3.0, 10.0, 25.0, 50.0, 100.0)
+    }
+
+    #[test]
+    fn test_none_returns_below_p10() {
+        let (p10, p25, p50, p75, p90, p99) = percentiles();
+        assert_eq!(
+            calculate_fee_percentile(None, p10, p25, p50, p75, p90, p99),
+            FeePercentileTier::BelowP10
+        );
+    }
+
+    #[test]
+    fn test_below_p10() {
+        let (p10, p25, p50, p75, p90, p99) = percentiles();
+        assert_eq!(
+            calculate_fee_percentile(Some(0.5), p10, p25, p50, p75, p90, p99),
+            FeePercentileTier::BelowP10
+        );
+    }
+
+    #[test]
+    fn test_above_p99() {
+        let (p10, p25, p50, p75, p90, p99) = percentiles();
+        assert_eq!(
+            calculate_fee_percentile(Some(200.0), p10, p25, p50, p75, p90, p99),
+            FeePercentileTier::AboveP99
+        );
+    }
+
+    #[test]
+    fn test_p75_to_p90() {
+        // rate=30 is between p75=25 and p90=50 → P75ToP90
+        let (p10, p25, p50, p75, p90, p99) = percentiles();
+        assert_eq!(
+            calculate_fee_percentile(Some(30.0), p10, p25, p50, p75, p90, p99),
+            FeePercentileTier::P75ToP90
+        );
+    }
+}

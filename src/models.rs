@@ -614,7 +614,7 @@ pub struct TxFeatures {
 
     // --- UTXO ages (preloaded before evaluate_all) ---
     /// Map from (prev_txid, prev_vout) → age in blocks.
-    /// DormantCapitalReactivationHeuristic uses this; falls back to RPC if absent.
+    /// LongTermSupplyActivationHeuristic uses this; falls back to RPC if absent.
     /// Not serialized (runtime-only field).
     #[serde(skip)]
     pub utxo_ages_blocks: HashMap<(Vec<u8>, u32), i64>,
@@ -763,5 +763,134 @@ mod tests {
         assert!(!f.has_locktime);
         assert!(!f.is_coinbase);
         assert_eq!(f.coinjoin_score, 0.0);
+    }
+
+    #[test]
+    fn test_encode_movement_range_log_zero() {
+        assert_eq!(encode_movement_range_log(0), 0);
+        assert_eq!(encode_movement_range_log(-1), 0);
+    }
+
+    #[test]
+    fn test_encode_movement_range_log_monotone() {
+        let sats = [
+            1,
+            100,
+            1_000,
+            100_000,
+            1_000_000,
+            100_000_000,
+            21_000_000_000_000_i64,
+        ];
+        let tiers: Vec<u8> = sats.iter().map(|&s| encode_movement_range_log(s)).collect();
+        for i in 1..tiers.len() {
+            assert!(
+                tiers[i] >= tiers[i - 1],
+                "tier[{}]={} should be >= tier[{}]={} (sat: {} vs {})",
+                i,
+                tiers[i],
+                i - 1,
+                tiers[i - 1],
+                sats[i],
+                sats[i - 1]
+            );
+        }
+    }
+
+    #[test]
+    fn test_encode_movement_range_log_max_sats() {
+        // 21M BTC = 2.1×10^15 sat → should hit 255
+        assert_eq!(encode_movement_range_log(2_100_000_000_000_000), 255);
+    }
+
+    #[test]
+    fn test_fee_rate_tier_sat_vb() {
+        assert_eq!(FeeRateTier::from_sat_vb(0.5), FeeRateTier::SubMinima);
+        assert_eq!(FeeRateTier::from_sat_vb(5.0), FeeRateTier::Low);
+        assert_eq!(FeeRateTier::from_sat_vb(20.0), FeeRateTier::NormalMedium);
+        assert_eq!(FeeRateTier::from_sat_vb(1_500.0), FeeRateTier::Outlier);
+    }
+
+    #[test]
+    fn test_absolute_fee_tier() {
+        assert_eq!(AbsoluteFeeTier::from_sats(50), AbsoluteFeeTier::Tiny);
+        assert_eq!(AbsoluteFeeTier::from_sats(5_000), AbsoluteFeeTier::Moderate);
+        assert_eq!(
+            AbsoluteFeeTier::from_sats(10_000_000),
+            AbsoluteFeeTier::Outlier
+        );
+    }
+
+    #[test]
+    fn test_vsize_tier() {
+        assert_eq!(VsizeTier::from_vsize(100), VsizeTier::Light);
+        assert_eq!(VsizeTier::from_vsize(500), VsizeTier::Medium);
+        assert_eq!(VsizeTier::from_vsize(10_000), VsizeTier::Massive);
+    }
+
+    #[test]
+    fn test_tx_version_tier() {
+        assert_eq!(TxVersionTier::from_version(1), TxVersionTier::V1);
+        assert_eq!(TxVersionTier::from_version(2), TxVersionTier::V2);
+        assert_eq!(TxVersionTier::from_version(99), TxVersionTier::Unknown);
+    }
+
+    #[test]
+    fn test_timelock_fingerprint_no_locktime() {
+        assert_eq!(
+            TimelockFingerprint::from_locktime(0),
+            TimelockFingerprint::None
+        );
+    }
+
+    #[test]
+    fn test_timelock_fingerprint_future_time() {
+        assert_eq!(
+            TimelockFingerprint::from_locktime(500_000_001),
+            TimelockFingerprint::FutureTimeLocked
+        );
+    }
+
+    #[test]
+    fn test_coinjoin_score_enum() {
+        assert_eq!(CoinJoinScore::from_f64(0.0), CoinJoinScore::None);
+        assert_eq!(CoinJoinScore::from_f64(0.5), CoinJoinScore::SuspectMed);
+        assert_eq!(CoinJoinScore::from_f64(0.95), CoinJoinScore::Guaranteed);
+    }
+
+    #[test]
+    fn test_script_type_to_bits_unique() {
+        use std::collections::HashSet;
+        let types = [
+            ScriptType::P2PKH,
+            ScriptType::P2SH,
+            ScriptType::P2shP2wpkh,
+            ScriptType::P2WPKH,
+            ScriptType::P2WSH,
+            ScriptType::P2TR,
+            ScriptType::Mixed,
+        ];
+        let bits: HashSet<u128> = types.iter().map(|t| t.to_bits()).collect();
+        assert_eq!(
+            bits.len(),
+            types.len(),
+            "each ScriptType should map to a unique bit"
+        );
+    }
+
+    #[test]
+    fn test_fee_efficiency_ratio() {
+        assert_eq!(
+            FeeEfficiencyRatio::from_values(1, 1_000_000),
+            FeeEfficiencyRatio::UltraEfficient
+        );
+        assert_eq!(
+            FeeEfficiencyRatio::from_values(100_000, 1_000_000),
+            FeeEfficiencyRatio::Destructive
+        );
+        assert_eq!(
+            FeeEfficiencyRatio::from_values(0, 0),
+            FeeEfficiencyRatio::NormalLight
+        );
     }
 }

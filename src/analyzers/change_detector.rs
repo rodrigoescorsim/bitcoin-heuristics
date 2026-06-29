@@ -42,3 +42,50 @@ pub fn detect_change(
         (false, false) => ChangeDetection::None,
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_single_output_returns_none() {
+        let result = detect_change(&[100_000], &[ScriptType::P2WPKH], ScriptType::P2WPKH);
+        assert_eq!(result, ChangeDetection::None);
+    }
+
+    #[test]
+    fn test_round_and_continuity_returns_high_multi() {
+        let result = detect_change(
+            &[1_000_000, 234_567],
+            &[ScriptType::P2WPKH, ScriptType::P2WPKH],
+            ScriptType::P2WPKH,
+        );
+        assert_eq!(result, ChangeDetection::HighMultiMethod);
+    }
+
+    #[test]
+    fn test_round_no_continuity() {
+        let result = detect_change(
+            &[1_000_000, 234_567],
+            &[ScriptType::P2TR, ScriptType::P2PKH],
+            ScriptType::P2WPKH,
+        );
+        assert_eq!(result, ChangeDetection::HighRoundNumber);
+    }
+
+    #[test]
+    fn test_continuity_no_round() {
+        let result = detect_change(
+            &[1_234_567, 987_654],
+            &[ScriptType::P2WPKH, ScriptType::P2WPKH],
+            ScriptType::P2WPKH,
+        );
+        assert_eq!(result, ChangeDetection::HighScoreContinuity);
+    }
+
+    #[test]
+    fn test_empty_outputs_returns_none() {
+        let result = detect_change(&[], &[], ScriptType::P2WPKH);
+        assert_eq!(result, ChangeDetection::None);
+    }
+}

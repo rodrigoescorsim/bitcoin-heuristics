@@ -38,7 +38,9 @@ pub mod match_result;
 pub mod models;
 
 pub use errors::HeuristicError;
-pub use heuristics::long_term_supply_activation::{BitcoinRpc, JsonRpcClient, TxOutInfo};
+pub use heuristics::long_term_supply_activation::{
+    BitcoinRpc, JsonRpcClient, LongTermSupplyActivationHeuristic, TxOutInfo,
+};
 pub use heuristics::{Heuristic, HeuristicRegistry, HeuristicStatus};
 pub use match_result::HeuristicMatch;
 pub use models::{

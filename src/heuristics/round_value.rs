@@ -41,7 +41,7 @@ impl Heuristic for RoundValueHeuristic {
     }
 
     fn status(&self) -> HeuristicStatus {
-        HeuristicStatus::Active
+        HeuristicStatus::Experimental
     }
 
     fn evaluate(&self, f: &TxFeatures) -> Option<HeuristicMatch> {

@@ -53,6 +53,7 @@ for m in &matches {
 ```rust
 use bitcoin_heuristics::{Heuristic, HeuristicMatch, HeuristicStatus, TxFeatures};
 use evidence_chain::EvidenceChain;
+use serde_json::json;
 
 struct MyHeuristic;
 
@@ -83,12 +84,11 @@ impl Heuristic for MyHeuristic {
 The `LongTermSupplyActivationHeuristic` requires Bitcoin RPC access to fetch UTXO ages:
 
 ```rust
-use bitcoin_heuristics::heuristics::long_term_supply_activation::{
-    JsonRpcClient, LongTermSupplyActivationHeuristic,
-};
+use bitcoin_heuristics::{JsonRpcClient, LongTermSupplyActivationHeuristic};
 
 let rpc = JsonRpcClient::new("http://127.0.0.1:8332", "user", "pass");
-let h = LongTermSupplyActivationHeuristic::new(rpc);
+// Second param: minimum UTXO age in blocks (~3 years = 157_680 blocks)
+let h = LongTermSupplyActivationHeuristic::new(rpc, 157_680);
 ```
 
 ## Heuristics Reference
